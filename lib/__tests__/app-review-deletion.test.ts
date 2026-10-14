@@ -150,8 +150,10 @@ describe("Trackdown Pro discoverability", () => {
   it("shows paywall with monthly offer, trial, restore, terms, and privacy", () => {
     const paywall = readSrc("components/paywall/PaywallScreen.tsx");
     expect(paywall).toMatch(/Trackdown Pro Monthly/u);
-    expect(paywall).toMatch(/7-day free trial/u);
-    expect(paywall).toMatch(/Start Free Trial/u);
+    expect(paywall).toMatch(/Includes a 7-day free trial/u);
+    expect(paywall).toMatch(/Continue/u);
+    expect(paywall).not.toMatch(/Start Free Trial/u);
+    expect(paywall).toMatch(/Renews automatically until canceled/u);
     expect(paywall).toMatch(/Restore Purchases/u);
     expect(paywall).toMatch(/TERMS_OF_USE_URL/u);
     expect(paywall).toMatch(/PRIVACY_POLICY_URL/u);

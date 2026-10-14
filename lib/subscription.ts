@@ -1,4 +1,9 @@
-import { Purchases, PURCHASES_ERROR_CODE, type PurchasesPackage } from "@revenuecat/purchases-capacitor";
+import {
+  INTRO_ELIGIBILITY_STATUS,
+  Purchases,
+  PURCHASES_ERROR_CODE,
+  type PurchasesPackage,
+} from "@revenuecat/purchases-capacitor";
 
 const REVENUECAT_API_KEY = process.env.NEXT_PUBLIC_REVENUECAT_API_KEY ?? "";
 
@@ -38,7 +43,20 @@ export async function hasActiveProEntitlement(): Promise<boolean> {
 
 export interface MonthlyOffer {
   pkg: PurchasesPackage;
+  /** Localized store price from RevenueCat, such as "$4.99". */
   priceString: string;
+  /**
+   * False only when RevenueCat already knows this user cannot receive the
+   * intro offer. Unknown eligibility still discloses the trial.
+   */
+  includesFreeTrial: boolean;
+}
+
+function disclosesFreeTrial(status: INTRO_ELIGIBILITY_STATUS | undefined): boolean {
+  return (
+    status !== INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE &&
+    status !== INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_NO_INTRO_OFFER_EXISTS
+  );
 }
 
 /** The package to purchase for the paywall's single offer, plus its display price. */
@@ -51,7 +69,19 @@ export async function getMonthlyOffer(): Promise<MonthlyOffer | null> {
     current.availablePackages.find((p: PurchasesPackage) => p.packageType === "MONTHLY") ??
     current.availablePackages[0];
   if (!pkg) return null;
-  return { pkg, priceString: pkg.product.priceString };
+
+  let includesFreeTrial = true;
+  try {
+    const productId = pkg.product.identifier;
+    const eligibility = await Purchases.checkTrialOrIntroductoryPriceEligibility({
+      productIdentifiers: [productId],
+    });
+    includesFreeTrial = disclosesFreeTrial(eligibility[productId]?.status);
+  } catch {
+    // Eligibility isn't available yet — keep the trial disclosure.
+  }
+
+  return { pkg, priceString: pkg.product.priceString, includesFreeTrial };
 }
 
 export interface PurchaseOutcome {

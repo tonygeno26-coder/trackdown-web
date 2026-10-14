@@ -19,6 +19,8 @@ const FEATURES = [
   "Dealer training, hand review, and Solver Pro",
 ];
 
+const FALLBACK_MONTHLY_PRICE = "$4.99";
+
 export default function PaywallScreen({ userId, onUnlocked }: { userId: string; onUnlocked: () => void }) {
   const [offer, setOffer] = useState<MonthlyOffer | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -71,6 +73,9 @@ export default function PaywallScreen({ userId, onUnlocked }: { userId: string; 
     setActionError(result.error);
   };
 
+  const price = offer?.priceString?.trim() ? offer.priceString : FALLBACK_MONTHLY_PRICE;
+  const showTrial = offer?.includesFreeTrial !== false;
+
   return (
     <AppScreen>
       <TrackdownHeader />
@@ -81,9 +86,16 @@ export default function PaywallScreen({ userId, onUnlocked }: { userId: string; 
         <h2 className="font-display text-lg font-bold uppercase tracking-[1px] text-td-cream">
           Trackdown Pro Monthly
         </h2>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-td-muted">
-          7-day free trial, then {offer?.priceString ?? "$4.99"}/month. Cancel anytime in Apple
-          Subscriptions.
+        <p className="mt-3 font-display text-[32px] font-extrabold leading-none tracking-tight text-td-cream">
+          {price}/month
+        </p>
+        {showTrial ? (
+          <p className="mt-2 text-[13px] leading-relaxed text-td-muted">Includes a 7-day free trial</p>
+        ) : null}
+        <p className="mt-1 text-[11.5px] leading-relaxed text-td-muted">
+          {showTrial
+            ? `Then ${price} per month. Renews automatically until canceled.`
+            : "Renews automatically until canceled."}
         </p>
 
         <ul className="mx-auto mt-5 max-w-[320px] space-y-2.5 text-left">
@@ -106,7 +118,7 @@ export default function PaywallScreen({ userId, onUnlocked }: { userId: string; 
             <LoadingState message="Loading…" />
           ) : (
             <PrimaryButton type="button" disabled={!offer || purchasing} onClick={handleStartTrial}>
-              {purchasing ? "Starting Trial…" : "Start Free Trial"}
+              {purchasing ? "Continuing…" : "Continue"}
             </PrimaryButton>
           )}
           {loadError && <p className="text-[12.5px] text-red-300">{loadError}</p>}
