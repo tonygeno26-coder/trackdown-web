@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Check, AlertTriangle } from "lucide-react";
 import { sendGuestEmailLink, sendReturningUserSignIn } from "@/lib/auth";
+import { isAppReviewEmail } from "@/lib/app-review";
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
   readLastAuthLinkError,
@@ -19,6 +20,8 @@ type EmailFlow = "guest-link" | "returning-sign-in";
 export default function LoginScreen() {
   const { refreshSession } = useAuth();
   const [email, setEmail] = useState("");
+  const [reviewPassword, setReviewPassword] = useState("");
+  const isReviewAccount = isAppReviewEmail(email);
   const [flow, setFlow] = useState<EmailFlow>("guest-link");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -44,22 +47,32 @@ export default function LoginScreen() {
   const switchFlow = (next: EmailFlow) => {
     if (sending) return;
     setFlow(next);
+    setReviewPassword("");
     setError(null);
     setSent(false);
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (sending || !email.trim()) return;
+    if (sending || !email.trim() || (isReviewAccount && !reviewPassword)) return;
     setSending(true);
     setError(null);
     setSent(false);
 
     const trimmed = email.trim();
-    const result =
-      flow === "guest-link" ? await sendGuestEmailLink(trimmed) : await sendReturningUserSignIn(trimmed);
-
-    setSending(false);
+    let result: Awaited<ReturnType<typeof sendReturningUserSignIn>>;
+    try {
+      const password = isReviewAccount ? reviewPassword : undefined;
+      result = flow === "guest-link"
+        ? await sendGuestEmailLink(trimmed, password)
+        : await sendReturningUserSignIn(trimmed, password);
+    } catch {
+      setError("Could not sign in. Check your connection and try again.");
+      return;
+    } finally {
+      setReviewPassword("");
+      setSending(false);
+    }
 
     if ("signedInDirectly" in result && result.signedInDirectly) {
       await refreshSession();
@@ -129,7 +142,17 @@ export default function LoginScreen() {
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-td-border bg-td-surface2 text-td-gold">
               <Mail size={22} />
             </div>
-            {flow === "guest-link" ? (
+            {isReviewAccount ? (
+              <>
+                <h2 className="font-display text-lg font-bold uppercase tracking-[1px] text-td-cream">
+                  Sign in to review account
+                </h2>
+                <p className="mt-2 mb-5 text-[13.5px] leading-relaxed text-td-muted">
+                  Enter the supplied password. Signing in switches this device to the review account;
+                  existing guest data remains in its original account.
+                </p>
+              </>
+            ) : flow === "guest-link" ? (
               <>
                 <h2 className="font-display text-lg font-bold uppercase tracking-[1px] text-td-cream">
                   Save guest account with email
@@ -162,18 +185,36 @@ export default function LoginScreen() {
                   autoFocus
                   placeholder="you@example.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setReviewPassword("");
+                    setError(null);
+                  }}
+                  autoComplete="email"
                 />
               </FormField>
+              {isReviewAccount && (
+                <FormField label="Password">
+                  <TextInput
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={reviewPassword}
+                    onChange={(e) => setReviewPassword(e.target.value)}
+                  />
+                </FormField>
+              )}
               {error && (
                 <p role="alert" className="text-[12.5px] text-red-300">
                   {error}
                 </p>
               )}
-              <PrimaryButton type="submit" disabled={sending}>
+              <PrimaryButton type="submit" disabled={sending || (isReviewAccount && !reviewPassword)}>
                 {sending
-                  ? "Sending…"
-                  : flow === "guest-link"
+                  ? (isReviewAccount ? "Signing in…" : "Sending…")
+                  : isReviewAccount
+                    ? "Sign in"
+                    : flow === "guest-link"
                     ? "Email link to save guest"
                     : "Send sign-in link"}
               </PrimaryButton>
