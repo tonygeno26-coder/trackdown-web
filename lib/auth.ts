@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { clearSupabaseAuthStorage } from "./auth-storage";
-import { APP_REVIEW_EMAIL } from "./app-review";
+import { APP_REVIEW_EMAIL, isAppReviewEmail } from "./app-review";
 import {
   classifyAuthError,
   type AuthDiagnosticCode,
@@ -117,50 +117,42 @@ export async function signOutUser(): Promise<{ error: string | null }> {
 export const AUTH_CALLBACK_URL = "com.desertspore.trackdown://auth-callback";
 
 /**
- * Apple App Review has no access to a real inbox, so magic-link sign-in is
- * impossible for them to complete. This exact email — and only this exact
- * email — signs straight into a dedicated, permanent, password-based
- * Supabase account (pre-seeded with demo shifts/sessions) instead of
- * sending a real email. It's given to Apple in App Store Connect's Sign-In
- * Information notes. A real user can't stumble into it: the check is an
- * exact-string match, not a pattern, and nothing about the sign-in form
- * hints at it or accepts it as input.
- *
- * The password is deliberately NOT a literal here — it's a NEXT_PUBLIC_ env
- * var (same trust level as the Supabase anon key: shipped in the client
- * bundle either way, since this whole flow runs client-side) so it never
- * sits in git history. Set it in .env.local for dev and in Railway's
- * environment variables for production.
- */
-const APP_REVIEW_PASSWORD = process.env.NEXT_PUBLIC_APP_REVIEW_PASSWORD ?? "";
-
-/**
- * Apple App Review sign-in — unchanged password path for the dedicated review
- * account only (exact email match).
+ * Apple App Review uses an explicitly entered password; no credential is
+ * embedded in the client. Regular accounts continue to use magic links.
  */
 export async function tryAppReviewPasswordSignIn(
-  email: string
+  email: string,
+  password?: string
 ): Promise<{ error: string | null; signedInDirectly?: boolean }> {
-  if (!APP_REVIEW_PASSWORD || email.trim().toLowerCase() !== APP_REVIEW_EMAIL) {
+  if (!isAppReviewEmail(email)) {
     return { error: null, signedInDirectly: false };
   }
-  const { error } = await supabase.auth.signInWithPassword({
-    email: APP_REVIEW_EMAIL,
-    password: APP_REVIEW_PASSWORD,
-  });
-  if (error) return { error: error.message };
-  return { error: null, signedInDirectly: true };
+  if (!password) {
+    return { error: "Enter the password for this review account." };
+  }
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: APP_REVIEW_EMAIL,
+      password,
+    });
+    if (error) {
+      return { error: "Could not sign in. Check your password and try again." };
+    }
+    return { error: null, signedInDirectly: true };
+  } catch {
+    return { error: "Could not sign in. Check your connection and try again." };
+  }
 }
 
 /**
  * First-time guest linking: attach email to the current anonymous session so
  * auth.uid() (and all shifts on this device) stay attached.
  */
-export async function sendGuestEmailLink(email: string): Promise<AuthEmailSendResult | { signedInDirectly: true }> {
-  const review = await tryAppReviewPasswordSignIn(email);
+export async function sendGuestEmailLink(email: string, reviewPassword?: string): Promise<AuthEmailSendResult | { signedInDirectly: true }> {
+  const review = await tryAppReviewPasswordSignIn(email, reviewPassword);
   if (review.signedInDirectly) return { signedInDirectly: true };
   if (review.error) {
-    return mapGuestLinkSendError({ message: review.error });
+    return { ok: false, kind: "send_failed", message: review.error };
   }
 
   const { userId } = await ensureAuthSession();
@@ -186,12 +178,13 @@ export async function sendGuestEmailLink(email: string): Promise<AuthEmailSendRe
  * user is not deleted server-side automatically.
  */
 export async function sendReturningUserSignIn(
-  email: string
+  email: string,
+  reviewPassword?: string
 ): Promise<AuthEmailSendResult | { signedInDirectly: true }> {
-  const review = await tryAppReviewPasswordSignIn(email);
+  const review = await tryAppReviewPasswordSignIn(email, reviewPassword);
   if (review.signedInDirectly) return { signedInDirectly: true };
   if (review.error) {
-    return mapReturningSignInSendError({ message: review.error });
+    return { ok: false, kind: "send_failed", message: review.error };
   }
 
   const { error } = await supabase.auth.signInWithOtp({
