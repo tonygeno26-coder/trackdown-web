@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test": "vitest run",
     "validate:training": "npx tsx scripts/validate-training-content.ts",
-    "generate:branding": "node scripts/generate-branding-assets.mjs"
+    "generate:branding": "node scripts/generate-branding-assets.mjs",
+    "build:solver-worker": "node scripts/build-solver-worker.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
