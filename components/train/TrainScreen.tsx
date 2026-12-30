@@ -27,7 +27,7 @@ import BlackjackTrainer from "@/components/train/gaming/BlackjackTrainer";
 import BlackjackSettings from "@/components/train/gaming/BlackjackSettings";
 import BlackjackProgress from "@/components/train/gaming/BlackjackProgress";
 import SolverProLockedScreen from "@/components/train/premium/SolverProLockedScreen";
-import SolverProScreen from "@/components/train/premium/SolverProScreen";
+import SolverTrainerScreen from "@/components/train/solver/SolverTrainerScreen";
 import { isSolverProUnlocked } from "@/lib/premium/entitlements";
 import { SavedHand } from "@/lib/hands/types";
 import { AdaptiveTopic, BlackjackTopic, PokerTopic, TrainerRoute } from "@/lib/training/adaptive-types";
@@ -311,7 +311,7 @@ export default function TrainScreen() {
       return <BlackjackProgress onBack={goBack} />;
     case "solver-pro":
       return solverUnlocked ? (
-        <SolverProScreen onBack={goBack} />
+        <SolverTrainerScreen onBack={goBack} />
       ) : (
         <SolverProLockedScreen onBack={goBack} unlocked={false} />
       );
