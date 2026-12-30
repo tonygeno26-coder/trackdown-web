@@ -42,7 +42,7 @@ const SOFT_S17: Record<number, Record<Up, Code>> = {
   14: { 2: "H", 3: "H", 4: "H", 5: "D", 6: "D", 7: "H", 8: "H", 9: "H", 10: "H", 11: "H" },
   15: { 2: "H", 3: "H", 4: "D", 5: "D", 6: "D", 7: "H", 8: "H", 9: "H", 10: "H", 11: "H" },
   16: { 2: "H", 3: "H", 4: "D", 5: "D", 6: "D", 7: "H", 8: "H", 9: "H", 10: "H", 11: "H" },
-  17: { 2: "H", 3: "D", 4: "D", 5: "D", 6: "D", 7: "S", 8: "S", 9: "H", 10: "H", 11: "H" },
+  17: { 2: "H", 3: "D", 4: "D", 5: "D", 6: "D", 7: "H", 8: "H", 9: "H", 10: "H", 11: "H" },
   18: { 2: "S", 3: "D", 4: "D", 5: "D", 6: "D", 7: "S", 8: "S", 9: "H", 10: "H", 11: "H" },
   19: { 2: "S", 3: "S", 4: "S", 5: "S", 6: "S", 7: "S", 8: "S", 9: "S", 10: "S", 11: "S" },
   20: { 2: "S", 3: "S", 4: "S", 5: "S", 6: "S", 7: "S", 8: "S", 9: "S", 10: "S", 11: "S" },
@@ -85,13 +85,23 @@ function applyH17Adjustments(code: Code, hand: BlackjackHand, dealer: Up, rules:
   return code;
 }
 
+/** Pair splits that depend on being allowed to double after splitting (the table above assumes DAS). */
+function applyNoDasAdjustments(code: Code, hand: BlackjackHand, dealer: Up, rules: BlackjackRules): Code {
+  if (rules.doubleAfterSplit || hand.category !== "pair" || code !== "P") return code;
+  const r = hand.pairRank;
+  if ((r === "2" || r === "3") && (dealer === 2 || dealer === 3)) return "H";
+  if (r === "4" && (dealer === 5 || dealer === 6)) return "H";
+  if (r === "6" && dealer === 2) return "H";
+  return code;
+}
+
 function lookupCode(hand: BlackjackHand, dealer: Up, rules: BlackjackRules): Code {
   let code: Code;
   if (hand.category === "pair" && hand.pairRank) {
     if (hand.pairRank === "5") {
       code = HARD_S17[10]?.[dealer] ?? "H";
     } else {
-      code = PAIRS_S17[hand.pairRank][dealer];
+      code = applyNoDasAdjustments(PAIRS_S17[hand.pairRank][dealer], hand, dealer, rules);
     }
   } else if (hand.category === "soft") {
     code = SOFT_S17[hand.total]?.[dealer] ?? "H";
