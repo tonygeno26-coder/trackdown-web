@@ -21,6 +21,9 @@ function getPurchasedFeatures(): PremiumFeature[] {
 
 export function hasPremiumFeature(feature: PremiumFeature): boolean {
   if (feature === "solver_pro" && isDeveloperSolverProPreview()) return true;
+  // Solver Pro is part of the $4.99 Trackdown Pro plan. The whole app is already behind
+  // the subscription paywall (app/page.tsx), so anyone who reaches this screen has access.
+  if (feature === "solver_pro") return true;
   return getPurchasedFeatures().includes(feature);
 }
 
