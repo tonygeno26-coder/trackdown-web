@@ -10,7 +10,8 @@
     "test": "vitest run",
     "validate:training": "npx tsx scripts/validate-training-content.ts",
     "generate:branding": "node scripts/generate-branding-assets.mjs",
-    "build:solver-worker": "node scripts/build-solver-worker.mjs"
+    "build:solver-worker": "node scripts/build-solver-worker.mjs",
+    "build:solver-drills": "npx tsx scripts/build-solver-drills.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
