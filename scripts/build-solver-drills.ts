@@ -19,6 +19,7 @@ const BOARDS = [
   ["5s", "5d", "Kh", "8c", "3s"],
 ];
 const PER_NODE = 6;
+const TARGET = 0.02; // distance from perfect play, in % of pot
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -41,13 +42,13 @@ BOARDS.forEach((board, bi) => {
   const cfg = buildConfig(setup);
   E.start(cfg);
   let q: any = null;
-  for (let i = 1; i <= 3000; i++) {
+  for (let i = 1; i <= 8000; i++) {
     E.iterate();
-    if (i % 50 === 0) { q = E.quality(); if (q.expl < 0.1) break; }
+    if (i % 50 === 0) { q = E.quality(); if (q.expl < TARGET) break; }
   }
   q = E.quality();
   report.push(`${board.join(" ")}: ${q.iter} iters, ${q.expl.toFixed(3)}% of pot`);
-  if (q.expl > 0.3) throw new Error(`board ${board.join(" ")} not converged: ${q.expl}`);
+  if (q.expl > TARGET * 1.5) throw new Error(`board ${board.join(" ")} not converged: ${q.expl}`);
 
   const rand = rng(1000 + bi);
   const nodes: { path: number[]; root: boolean }[] = [{ path: [], root: true }];
