@@ -16,7 +16,7 @@ import { PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from "@/lib/legal-links";
 const FEATURES = [
   "Track every dealer shift, down, and tip",
   "Log poker and table-games sessions",
-  "Dealer training, hand review, and Solver Pro",
+  "Dealer training, hand review, and Solver Academy",
 ];
 
 const FALLBACK_MONTHLY_PRICE = "$4.99";

@@ -26,7 +26,7 @@ export default function TrainLanding({
         />
         <TrainCard
           title="Player Training"
-          description="Poker decisions, pot odds, blackjack, hand review, and Solver Pro."
+          description="Poker decisions, pot odds, blackjack, hand review, and Solver Academy."
           icon={<Spade size={22} strokeWidth={1.75} />}
           onClick={onPlayerTraining}
         />

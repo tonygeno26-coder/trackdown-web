@@ -27,8 +27,8 @@ const MODULES = [
   },
   {
     key: "solver-pro",
-    title: "Solver Pro",
-    desc: "Advanced range analysis and GTO study tools.",
+    title: "Solver Academy",
+    desc: "Daily drills against a real solver. Earn XP and keep a streak.",
     icon: Sparkles,
     ready: true,
     premium: true,
