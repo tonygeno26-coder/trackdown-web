@@ -1,5 +1,7 @@
 "use client";
 
+import { supabase } from "@/lib/supabase";
+import { supabaseRemote, syncAnswers } from "@/lib/solver/sync";
 import { useEffect, useMemo, useState } from "react";
 import { DrillScreen, DrillHeader } from "@/components/train/shared";
 import { PrimaryButton, SecondaryButton } from "@/components/ui";
@@ -24,7 +26,19 @@ export default function SolverAcademyScreen({ onBack }: { onBack: () => void }) 
   const [drill, setDrill] = useState<DrillSpot[]>([]);
 
   // Storage only exists in the browser, so read it after mount
-  useEffect(() => setAnswers(store.load()), [store]);
+  useEffect(() => {
+    setAnswers(store.load());
+    // Back up to / restore from the server when signed in. Stays phone-only if that is not possible.
+    let live = true;
+    syncAnswers(store.load(), supabaseRemote(supabase)).then((r) => {
+      if (!live || !r.synced) return;
+      store.replace(r.merged);
+      setAnswers(r.merged);
+    });
+    return () => {
+      live = false;
+    };
+  }, [store]);
 
   function startDrill() {
     setDrill(dailyDrill(SPOTS, store.load(), new Date()));
@@ -35,8 +49,14 @@ export default function SolverAcademyScreen({ onBack }: { onBack: () => void }) 
     setAnswers((cur) => [...cur, a]);
   }
   function leave() {
-    setAnswers(store.load());
+    const local = store.load();
+    setAnswers(local);
     setView("home");
+    syncAnswers(local, supabaseRemote(supabase)).then((r) => {
+      if (!r.synced) return;
+      store.replace(r.merged);
+      setAnswers(r.merged);
+    });
   }
 
   if (view === "explore") return <SolverTrainerScreen onBack={() => setView("home")} />;

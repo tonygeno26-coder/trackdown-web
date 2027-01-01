@@ -222,6 +222,8 @@ export const STORAGE_KEY = "td.solver.answers.v1";
 export interface AnswerStore {
   load(): Answer[];
   add(a: Answer): void;
+  /** Overwrite the stored list (used after merging with the server copy). */
+  replace(list: Answer[]): void;
 }
 /** Phone-local store. Wrapped in try/catch because storage can be missing or full. */
 export function localAnswerStore(storage: Pick<Storage, "getItem" | "setItem"> | null = typeof window !== "undefined" ? window.localStorage : null): AnswerStore {
@@ -241,6 +243,13 @@ export function localAnswerStore(storage: Pick<Storage, "getItem" | "setItem"> |
         storage?.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch {
         /* storage unavailable: progress simply is not saved */
+      }
+    },
+    replace(list) {
+      try {
+        storage?.setItem(STORAGE_KEY, JSON.stringify(list.slice(-2000)));
+      } catch {
+        /* storage unavailable */
       }
     },
   };
