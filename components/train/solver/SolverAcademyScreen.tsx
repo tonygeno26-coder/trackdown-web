@@ -76,6 +76,9 @@ export default function SolverAcademyScreen({ onBack }: { onBack: () => void }) 
         </div>
 
         <PrimaryButton type="button" onClick={startDrill}>Daily drill · 10 spots</PrimaryButton>
+        {answers.length === 0 && (
+          <p className="-mt-2 text-center text-[13px] leading-snug text-td-muted">New here? Start with the daily drill. It takes about three minutes and you cannot get it wrong, only give up less or more value.</p>
+        )}
 
         <div className={`${panel} space-y-3`}>
           <p className={label}>Skills</p>

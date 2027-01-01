@@ -5,7 +5,7 @@ import { DrillScreen, DrillHeader } from "@/components/train/shared";
 import { PrimaryButton, SecondaryButton } from "@/components/ui";
 import { PlayingCard } from "@/components/train/solver/PlayingCard";
 import { drillActLabel, toEngineAct } from "@/components/train/solver/actionLabel";
-import { GRADE_LABEL, evLoss, gradeFor, makeAnswer, type Answer, type DrillSpot, type Grade } from "@/lib/solver/progress";
+import { GRADE_BANDS, GRADE_LABEL, evLoss, gradeFor, makeAnswer, type Answer, type DrillSpot, type Grade } from "@/lib/solver/progress";
 import { TONE_COLORS, actionTone, boardFromText, pctText } from "@/lib/solver/spot";
 
 const GRADE_COLOR: Record<Grade, string> = { approved: "#4ade80", close: "#f0b35a", costly: "#e0303f" };
@@ -49,6 +49,12 @@ export default function SolverDrillScreen({
   if (!spot) {
     const approved = done.filter((a) => gradeFor(a.evLoss) === "approved").length;
     const avg = done.length ? done.reduce((t, a) => t + a.evLoss, 0) / done.length : 0;
+    const review = done
+      .filter((a) => a.evLoss >= GRADE_BANDS.approved)
+      .sort((x, y) => y.evLoss - x.evLoss)
+      .slice(0, 3)
+      .map((a) => ({ a, spot: spots.find((s) => s.id === a.spotId) }))
+      .filter((r): r is { a: Answer; spot: DrillSpot } => !!r.spot);
     return (
       <DrillScreen>
         <DrillHeader title="Solver drill" subtitle="Session complete" onBack={onExit} />
@@ -68,6 +74,24 @@ export default function SolverDrillScreen({
               ))}
             </div>
           </div>
+          {review.length > 0 && (
+            <div className="space-y-2 rounded-td-lg border border-td-border/80 bg-td-surface/90 p-4 shadow-td-card">
+              <p className={label}>Worth another look</p>
+              {review.map(({ a, spot: sp }) => {
+                const top = sp.mix.indexOf(Math.max(...sp.mix));
+                return (
+                  <div key={a.spotId} className="border-t border-td-border/60 pt-2 first:border-t-0 first:pt-0">
+                    <p className="text-[14px] text-td-cream">
+                      <span className="font-mono font-bold">{sp.hand.join(" ")}</span> on {sp.board.join(" ")}
+                    </p>
+                    <p className="text-[13px] leading-snug text-td-muted">
+                      You chose {drillActLabel(sp.acts[a.action])}. The solver mostly does {drillActLabel(sp.acts[top])} ({pctText(sp.mix[top])}). You gave up {a.evLoss.toFixed(2)} bb.
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <PrimaryButton type="button" onClick={onExit}>Back to progress</PrimaryButton>
         </div>
       </DrillScreen>

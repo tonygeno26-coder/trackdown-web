@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Sparkles } from "lucide-react";
+import { ChevronRight, Sparkles } from "lucide-react";
 import PremiumBadge from "@/components/train/premium/PremiumBadge";
 import { TrainCard } from "@/components/train/TrainingUi";
 
@@ -18,14 +18,14 @@ export default function SolverProCard({ onClick }: { onClick: () => void }) {
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="text-[16px] font-bold text-td-cream">Trackdown Solver Pro</span>
+              <span className="text-[16px] font-bold text-td-cream">Solver Academy</span>
               <PremiumBadge />
             </span>
             <span className="mt-1 block text-[13px] leading-relaxed text-td-muted">
-              Advanced poker analysis, ranges, frequencies and hand review.
+              Practice with a real solver. Daily drills, XP and streaks.
             </span>
           </span>
-          <Lock size={16} className="mt-1 shrink-0 text-td-muted" />
+          <ChevronRight size={18} className="mt-1 shrink-0 text-td-muted" aria-hidden />
         </div>
       </div>
     </button>

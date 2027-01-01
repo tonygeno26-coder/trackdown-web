@@ -67,7 +67,12 @@ export function useSolverWorker() {
       setFinishedWhy(null);
       setView(null);
       setStatus("building");
-      ensureWorker().postMessage({ t: "solve", cfg, path: [] });
+      try {
+        ensureWorker().postMessage({ t: "solve", cfg, path: [] });
+      } catch {
+        setError("This device could not start the solver. Try closing and reopening the app.");
+        setStatus("error");
+      }
     },
     [ensureWorker],
   );
